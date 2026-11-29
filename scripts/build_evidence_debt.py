@@ -17,6 +17,7 @@ import os
 import sqlite3
 import sys
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +26,6 @@ OUT = ROOT / "data" / "clean" / "evidence_debt.csv"
 COLS = ["debt_id", "entity_type", "entity_id", "entity_name", "province_code",
         "debt_type", "actionable", "detail", "last_seen"]
 ACTIONABLE = {"excerpt_digest", "missing_snapshot"}
-TODAY = "2026-11-21"
 
 
 def main() -> int:
@@ -33,18 +33,20 @@ def main() -> int:
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
     rows: list[dict] = []
+    today = date.today().isoformat()
 
     def add(entity_type, eid, name, prov, dtype, detail):
         rows.append(dict(debt_id=f"{dtype}:{eid}", entity_type=entity_type, entity_id=eid,
                          entity_name=(name or "")[:60], province_code=prov or "",
                          debt_type=dtype, actionable=1 if dtype in ACTIONABLE else 0,
-                         detail=(detail or "")[:160], last_seen=TODAY))
+                         detail=(detail or "")[:160], last_seen=today))
 
     for s in con.execute("select source_id, title, excerpt_status, local_path from source"):
-        if s["excerpt_status"] == "digest":
+        local_path = s["local_path"]
+        if not local_path or not (ROOT / local_path.replace("\\", "/")).is_file():
+            add("source", s["source_id"], s["title"], "", "missing_snapshot", "无可读的本地快照")
+        elif s["excerpt_status"] == "digest":
             add("source", s["source_id"], s["title"], "", "excerpt_digest", "摘录为导航性摘要，非快照逐字")
-        elif s["excerpt_status"] in ("missing", None) or (s["excerpt_status"] == "missing"):
-            add("source", s["source_id"], s["title"], "", "missing_snapshot", "无本地快照（死链或未抓）")
 
     for a in con.execute("""select a.area_id, a.name, a.province_code, a.status,
         (select count(*) from area_policy_map m where m.area_id=a.area_id and m.rel in ('primary','support')) n

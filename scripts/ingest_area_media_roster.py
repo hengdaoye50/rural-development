@@ -16,6 +16,7 @@
   - 每个 `source_url` 只建一条 `source`，其 `area_id` 记该来源首个片区（主实体）
   - `local_path` 必须存在（媒体也要留快照）；有文件则算 hash_sha256
   - `county_code` 必须在 region；允许直辖市/直筒子市用市级码并注 `cover_desc`
+  - 普通区县可缺省 city_code，按 region 补齐。填写的市级代码须与所填区县一致。
   - 同县同名（name_norm）已存在则跳过（幂等）
   - 只写 by_province，不碰 master
 
@@ -78,8 +79,12 @@ def main() -> int:
 
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
-    counties = {r["region_code"] for r in con.execute(
-        "select region_code from region where level in ('county','city')")}
+    county_parent_cities = dict(con.execute("""
+        select r.region_code, p.region_code
+        from region r
+        left join region p on p.region_code = r.parent_code and p.level = 'city' and r.level = 'county'
+        where r.level in ('county', 'city')
+    """))
 
     ap, arows = _read(BY_PROV / f"{abbr}-area.csv")
     mp, mrows = _read(BY_PROV / f"{abbr}-area_region_map.csv")
@@ -111,7 +116,7 @@ def main() -> int:
         lp = (it.get("local_path") or "").strip()
         if not name or tc not in TYPE_CODES or prec not in PRECISION:
             errors.append(f"{name}: 字段非法"); continue
-        if not cc or cc not in counties:
+        if cc not in county_parent_cities:
             errors.append(f"{name}: county_code={cc} 不在 region"); continue
         if not url:
             errors.append(f"{name}: 缺 source_url"); continue
@@ -121,6 +126,15 @@ def main() -> int:
         nn = PUNCT.sub("", name)
         if (cc, nn) in have or (cc, nn) in have_norm:
             skipped.append(name); continue
+
+        parent_city = county_parent_cities[cc]
+        city_code = (it.get("city_code") or "").strip() or parent_city or ""
+        province_code = cc[:2] + "0000"
+        municipality_city = city_code == province_code and province_code in {"110000", "120000", "310000", "500000"}
+        province_direct_county = city_code == cc and parent_city == cc[:2] + "9000"
+        if parent_city and city_code != parent_city and not (municipality_city or province_direct_county):
+            errors.append(f"{name}: city_code={city_code} 与 {cc} 的上级市码 {parent_city} 不符")
+            continue
 
         sid = src_by_url.get(url, {}).get("source_id")
         if not sid:
@@ -142,7 +156,7 @@ def main() -> int:
         aid = f"A{prov2}{seq_area:04d}"
         if not src_by_url[url]["area_id"]:
             src_by_url[url]["area_id"] = aid
-        adds.append((aid, it, cc, nn, sid))
+        adds.append((aid, it, cc, city_code, nn, sid))
         have.add((cc, nn))
 
     if errors:
@@ -152,7 +166,7 @@ def main() -> int:
         return 1
 
     print(f"{abbr} 媒体名单 {len(items)} 条：新增 {len(adds)} / 跳过 {len(skipped)} / 错误 0")
-    for aid, it, cc, nn, sid in adds[:8]:
+    for aid, it, cc, _, _, sid in adds[:8]:
         print(f"  + {aid} {it['name'][:34]} ({cc}) <- {sid}")
     if len(adds) > 8:
         print(f"  ... 共 {len(adds)} 条")
@@ -160,13 +174,13 @@ def main() -> int:
         print("dry-run，未写盘")
         return 0
 
-    for aid, it, cc, nn, sid in adds:
+    for aid, it, cc, city_code, nn, sid in adds:
         arows.append({
             "area_id": aid, "name": it["name"], "name_norm": nn,
             "type_code": it.get("type_code") or "T01",
             "type_primary_note": (it.get("type_primary_note") or "省级名单（媒体首发，待补官方原文）"),
             "tags": it.get("tags", ""), "province_code": cc[:2] + "0000",
-            "city_code": it.get("city_code", ""), "county_code": cc,
+            "city_code": city_code, "county_code": cc,
             "town_codes": it.get("town_codes", ""),
             "cover_desc": it.get("cover_desc", ""), "scale_villages": it.get("scale_villages", ""),
             "scale_towns": it.get("scale_towns", ""), "founded_ymd": it.get("founded_ymd", ""),
