@@ -41,16 +41,7 @@ missing_snapshot:S510007,source,S510007,德阳市什邡市“党建+”模式推
 missing_snapshot:S530002,source,S530002,云南省2022年度省级重大项目清单,,missing_snapshot,1,无可读的本地快照,2026-11-29
 missing_snapshot:S530004,source,S530004,红河州弥勒市朋普镇创建省级绿美乡镇典型案例,,missing_snapshot,1,无可读的本地快照,2026-11-29
 missing_snapshot:S530006,source,S530006,风景变钱景激活乡村振兴新动能——曲靖市沾益区红瓦房,,missing_snapshot,1,无可读的本地快照,2026-11-29
-pending_review:A110004,area,A110004,农业中关村乡村振兴示范片区,110000,pending_review,0,status=待核,2026-11-29
 pending_review:A110005,area,A110005,平急两用乡村振兴示范片区,110000,pending_review,0,status=待核,2026-11-29
-pending_review:A120002,area,A120002,悠闲山谷，幻彩田园,120000,pending_review,0,status=待核,2026-11-29
-pending_review:A120006,area,A120006,稻香河蟹肥，乡间美食邀,120000,pending_review,0,status=待核,2026-11-29
-pending_review:A120007,area,A120007,古蕴田园风光,120000,pending_review,0,status=待核,2026-11-29
-pending_review:A120008,area,A120008,湖畔田园旅游度假,120000,pending_review,0,status=待核,2026-11-29
-pending_review:A120009,area,A120009,非遗古韵，年画之乡,120000,pending_review,0,status=待核,2026-11-29
-pending_review:A120010,area,A120010,寻源稻香，兵米小站,120000,pending_review,0,status=待核,2026-11-29
-pending_review:A120011,area,A120011,自在休闲，魅力北辰,120000,pending_review,0,status=待核,2026-11-29
-pending_review:A120012,area,A120012,向海乐活，醉美滨海,120000,pending_review,0,status=待核,2026-11-29
 pending_review:A210001,area,A210001,光辉街道稻米产业片区,210000,pending_review,0,status=待核,2026-11-29
 pending_review:A210002,area,A210002,马三家街道西红柿产业片区,210000,pending_review,0,status=待核,2026-11-29
 pending_review:A210003,area,A210003,沈北新区东部林下经济片区,210000,pending_review,0,status=待核,2026-11-29
@@ -587,7 +578,6 @@ no_primary:A440168,area,A440168,云安区西江百里山水画廊镇村片区组
 no_primary:A440169,area,A440169,罗定市竹梦稻香·粮果满园镇村片区组团,440000,no_primary,0,无 primary/support 依据（E 组）,2026-11-29
 no_primary:A440170,area,A440170,新兴县环龙山—象窝山—天露山康养示范区镇村片区组团,440000,no_primary,0,无 primary/support 依据（E 组）,2026-11-29
 no_primary:A440171,area,A440171,郁南县西江经济带镇村片区组团,440000,no_primary,0,无 primary/support 依据（E 组）,2026-11-29
-no_primary:A440173,area,A440173,清城区源潭镇高桥黄溪片区,440000,no_primary,0,无 primary/support 依据（E 组）,2026-11-29
 pending_review:A460008,area,A460008,留客-莫村和美乡村连片,460000,pending_review,0,status=待核,2026-11-29
 pending_review:A500004,area,A500004,东山特色片区,500000,pending_review,0,status=待核,2026-11-29
 pending_review:A500005,area,A500005,西山特色片区,500000,pending_review,0,status=待核,2026-11-29
@@ -612,9 +602,9 @@ pending_review:A610010,area,A610010,忠诚蔬菜产业联建片区,610000,pendin
 pending_review:A610011,area,A610011,张峪沟沟域经济片区,610000,pending_review,0,status=待核,2026-11-29
 pending_review:A610012,area,A610012,沿黄公路农文旅融合片区,610000,pending_review,0,status=待核,2026-11-29
 pending_review:A610013,area,A610013,渭南休闲康养片区,610000,pending_review,0,status=待核,2026-11-29
-no_primary:A610014,area,A610014,彬州市义门镇罗店村片区,610000,no_primary,0,无 primary/support 依据（E 组）,2026-11-29
-no_primary:A610015,area,A610015,汉台区武乡镇吴庄村片区,610000,no_primary,0,无 primary/support 依据（E 组）,2026-11-29
-no_primary:A610016,area,A610016,汉中市汉台区河东店镇花果村片区,610000,no_primary,0,无 primary/support 依据（E 组）,2026-11-29
+pending_review:A610014,area,A610014,彬州市义门镇罗店村片区,610000,pending_review,0,status=待核,2026-11-29
+pending_review:A610015,area,A610015,汉台区武乡镇吴庄村片区,610000,pending_review,0,status=待核,2026-11-29
+pending_review:A610016,area,A610016,汉中市汉台区河东店镇花果村片区,610000,pending_review,0,status=待核,2026-11-29
 no_primary:A610017,area,A610017,太乙长安道片区,610000,no_primary,0,无 primary/support 依据（E 组）,2026-11-29
 no_primary:A610018,area,A610018,伴山乐居，漫步石井片区,610000,no_primary,0,无 primary/support 依据（E 组）,2026-11-29
 no_primary:A610019,area,A610019,古骆情缘片区,610000,no_primary,0,无 primary/support 依据（E 组）,2026-11-29

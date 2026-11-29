@@ -41,7 +41,7 @@ def write(p: Path, hdr, rows) -> None:
 
 def norm(name: str) -> str:
     import re
-    return re.sub(r"[\s\u3000（）()《》〈〉「」【】\[\]、，,。.：:；;“”\"'·・—\-－]+", "", name or "")
+    return re.sub(r"[\s\u3000（）()《》〈〉「」【】\[\]、，,。.：:；;“”‘’\"'·・—\-－]+", "", name or "")
 
 
 def strip_prefix(name_norm: str, prefix_pool: set[str]) -> str:
