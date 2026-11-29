@@ -73,6 +73,9 @@ def main() -> int:
         "source": q("select count(*) from source"),
         "county_n": q("select count(*) from region where level='county'"),
         "county_all": len({r["county_code"] for r in rows if r["county_code"]}),
+        "county_all_strict": q("""select count(distinct a.county_code)
+                                   from area a join region r on r.region_code=a.county_code
+                                  where a.record_state='active' and r.level='county'"""),
         "county_map": q("""select count(distinct m.region_code) from area_region_map m
                             join area a on a.area_id=m.area_id where a.record_state='active'"""),
         "policy_chars": q("select coalesce(sum(full_text_chars),0) from policy"),
@@ -149,7 +152,7 @@ def main() -> int:
     }
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "summary.js").write_text(
-        "window.RD = " + json.dumps(data, ensure_ascii=False) + ";\n", encoding="utf-8")
+        "window.RD = " + json.dumps(data, ensure_ascii=False) + ";\n", encoding="utf-8", newline="\n")
 
     # 逐条片区（检索页用）：一行一区，字段与 JSON 键一致
     rel = {}
@@ -178,11 +181,11 @@ def main() -> int:
             "npol": len([x for x in s if x in ("primary", "support")]),
         })
     (OUT / "areas.js").write_text(
-        "window.RD_AREAS = " + json.dumps(areas, ensure_ascii=False) + ";\n", encoding="utf-8")
+        "window.RD_AREAS = " + json.dumps(areas, ensure_ascii=False) + ";\n", encoding="utf-8", newline="\n")
     print(f"areas.js：{len(areas)} 条")
     if geojson:
         (OUT / "provinces.js").write_text(
-            "window.RD_GEO = " + json.dumps(geojson, ensure_ascii=False) + ";\n", encoding="utf-8")
+            "window.RD_GEO = " + json.dumps(geojson, ensure_ascii=False) + ";\n", encoding="utf-8", newline="\n")
 
     print(f"summary.js：省 {len(provinces)}｜active {totals['areas']}｜M {totals['macro']}｜主统计 {totals['main']}")
     if geojson:

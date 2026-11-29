@@ -43,7 +43,7 @@
         <tbody>
           <tr><td><a href="downloads/分省汇总.csv">分省汇总.csv</a></td><td>34 个省级单位：片区数、主统计、宽统计、待核占比、覆盖县、政策数</td><td>CSV</td></tr>
           <tr><td><a href="downloads/分市汇总.csv">分市汇总.csv</a></td><td>449 个市级单元，与 GeoJSON 一一对应</td><td>CSV</td></tr>
-          <tr><td><a href="downloads/分县汇总.csv">分县汇总.csv</a></td><td><span id="dl-county">—</span> 个有片区的县：片区数、主统计、待核</td><td>CSV</td></tr>
+          <tr><td><a href="downloads/分县汇总.csv">分县汇总.csv</a></td><td>覆盖 <span id="dl-county">—</span> 个区划代码，其中 <span id="dl-county-strict">—</span> 个为县级单位。含在册、主统计与待核计数。</td><td>CSV</td></tr>
           <tr><td><a href="downloads/provinces.geojson">provinces.geojson</a></td><td>省级边界与统计属性</td><td>GeoJSON</td></tr>
           <tr><td><a href="downloads/cities.geojson">cities.geojson</a></td><td>市级边界（直辖市为区级要素）</td><td>GeoJSON</td></tr>
         </tbody>
@@ -103,8 +103,8 @@
   var f = function(n){ return n == null ? "—" : Number(n).toLocaleString("zh-CN"); };
   document.getElementById("f-snapshot").textContent = RD.snapshot || "—";
   document.getElementById("snap").textContent = RD.snapshot || "—";
-  var dc = document.getElementById("dl-county");
-  if (dc) dc.textContent = f(T.county_all);
+  document.getElementById("dl-county").textContent = f(T.county_all);
+  document.getElementById("dl-county-strict").textContent = f(T.county_all_strict);
   document.getElementById("v-areas").textContent = f(T.areas);
   document.getElementById("v-policy").textContent = f(T.policy);
   Array.prototype.forEach.call(document.querySelectorAll(".snap2"), function(el){
