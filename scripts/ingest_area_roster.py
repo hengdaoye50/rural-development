@@ -7,6 +7,7 @@
 输入：data/stage/candidates/area-roster-{ABBR}.csv，列：
   name, type_code, city_code, county_code, cover_desc, status,
   founded_ymd, founded_precision, issuer, summary, source_policy_id, rel
+  可选 setup_kind、admin_level、agency_level 和 source_excerpt（政策原文摘录）。
 
 约束（违反即报错，不静默跳过）：
   - type_code ∈ T01..T08；status ∈ 运行中/待核/已撤销/已更名/已完成
@@ -17,9 +18,11 @@
 用法：
   python scripts/ingest_area_roster.py LN --dry-run
   python scripts/ingest_area_roster.py LN
+  python scripts/ingest_area_roster.py HN --csv data/stage/candidates/area-roster-HN-batch.csv
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import re
 import sqlite3
@@ -54,16 +57,16 @@ def _write(path: Path, header: list[str], rows: list[dict[str, str]]) -> None:
 
 
 def main() -> int:
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    dry = "--dry-run" in sys.argv
-    if not args:
-        print(__doc__)
-        return 2
-    abbr = args[0].upper()
+    parser = argparse.ArgumentParser(description="按官方名单或点名部署批量补建片区")
+    parser.add_argument("abbr", help="省级缩写")
+    parser.add_argument("--csv", type=Path, help="本批次名单 CSV")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    abbr = args.abbr.upper()
 
-    src = CAND / f"area-roster-{abbr}.csv"
+    src = args.csv or CAND / f"area-roster-{abbr}.csv"
     if not src.exists():
-        print(f"找不到 {src.relative_to(ROOT)}")
+        print(f"找不到 {src}")
         return 1
     _, roster = _read(src)
     print(f"{abbr} 名单 {len(roster)} 条")
@@ -97,6 +100,10 @@ def main() -> int:
     )
     src_by_url = {r.get("url"): r.get("source_id") for r in src_rows if r.get("url")}
     policy_src: dict[str, str] = {}
+    source_excerpts = {
+        r.get("source_policy_id", "").strip(): r["source_excerpt"].strip()
+        for r in roster if (r.get("source_excerpt") or "").strip()
+    }
     for pid in {r.get("source_policy_id", "").strip() for r in roster}:
         if not pid:
             continue
@@ -115,6 +122,7 @@ def main() -> int:
             continue
         s_seq += 1
         sid = f"S{prov2_guess}{s_seq:04d}"
+        excerpt = source_excerpts.get(pid)
         src_rows.append({
             "source_id": sid,
             "area_id": "",  # 首次使用时填第一个派生的片区
@@ -122,8 +130,9 @@ def main() -> int:
             "title": pr["title"],
             "publisher": pr["issuer"] or "",
             "published_ymd": pr["published_ymd"] or "",
-            "excerpt": (f"{pr['title']}｜{pr.get('issuer') or ''}｜{pr.get('published_ymd') or ''}"
+            "excerpt": excerpt or (f"{pr['title']}｜{pr.get('issuer') or ''}｜{pr.get('published_ymd') or ''}"
                         f"｜按该文件点名的片区逐条补建 area，本批 {len(roster)} 条"),
+            "excerpt_status": "verbatim" if excerpt else "digest",
             "fetched_at": date.today().isoformat(),
             "credibility": pr["credibility"] or "A",
             "local_path": pr["local_path"] or "",
@@ -217,6 +226,9 @@ def main() -> int:
             "created_at": today,
             "updated_at": today,
             "created_by": f"roster-{abbr}",
+            "setup_kind": r.get("setup_kind", ""),
+            "admin_level": r.get("admin_level", ""),
+            "agency_level": r.get("agency_level", ""),
         })
         map_rows.append({"area_id": aid, "region_code": cc, "role": "county", "is_core": "1"})
         if pid:
@@ -246,7 +258,7 @@ def main() -> int:
     if errors:
         print("有错误，未写盘")
         return 1
-    if dry:
+    if args.dry_run:
         print("dry-run，未写盘")
         return 0
 
@@ -256,7 +268,7 @@ def main() -> int:
     if src_rows:
         _write(BY_PROV / f"{abbr}-source.csv",
                src_p or ["source_id", "area_id", "url", "title", "publisher", "published_ymd",
-                         "excerpt", "fetched_at", "credibility", "local_path", "hash_sha256"],
+                         "excerpt", "fetched_at", "credibility", "local_path", "hash_sha256", "excerpt_status"],
                src_rows)
     print("已写入 by_province 四张表；接着跑：merge_by_province -> build_db -> validate_db")
     return 0

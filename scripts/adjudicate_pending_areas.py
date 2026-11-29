@@ -11,6 +11,7 @@
   area_id, abbr, action, new_name, new_status, new_cover, new_scale, policy_id, new_rel, note
   - action: upgrade（status→运行中）| rename（改 name+name_norm）| rel（改映射 rel）| note（只追加判词）
   - new_status 留空时按 action 推定：upgrade/rename→运行中，rel/note→不动
+  - new_scale 填整数或 clear（清空村数），留空时不改；可选 clear_founded=1 清空无依据的设立日期和精度
   - note 会以「｜【P4裁定 YYYY-MM-DD】…」追加到 summary（已存在则不重复追加）
 
 约束（违反即报错退出，不静默跳过）：
@@ -154,13 +155,26 @@ def main() -> int:
             changed += 1
             print(f"  {aid} cover_desc 更新")
         ns = (d.get("new_scale") or "").strip()
-        if ns and r.get("scale_villages") != ns:
-            if not ns.isdigit():
-                print(f"  !! {aid} new_scale={ns!r} 非整数，中止")
+        if ns:
+            if ns != "clear" and not ns.isdigit():
+                print(f"  !! {aid} new_scale={ns!r} 需要整数或 clear，中止")
                 return 1
-            r["scale_villages"] = ns
+            scale = "" if ns == "clear" else ns
+            if (r.get("scale_villages") or "") != scale:
+                r["scale_villages"] = scale
+                changed += 1
+                print(f"  {aid} scale_villages={scale or '清空'}")
+
+       # 清空未经证实的设立日期和精度
+        clear_founded = (d.get("clear_founded") or "").strip()
+        if clear_founded and clear_founded != "1":
+            print(f"  !! {aid} clear_founded={clear_founded!r} 需要 1 或留空，中止")
+            return 1
+        if clear_founded and (r.get("founded_ymd") or r.get("founded_precision") != "unknown"):
+            r["founded_ymd"] = ""
+            r["founded_precision"] = "unknown"
             changed += 1
-            print(f"  {aid} scale_villages={ns}")
+            print(f"  {aid} founded_ymd 和精度清空")
 
         # 跨县工程键（parent_area_key）：R10 要求跨县单元各县分建时共享同一键
         np = (d.get("new_parent") or "").strip()

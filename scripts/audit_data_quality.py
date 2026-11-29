@@ -74,6 +74,8 @@ def main() -> int:
             elif reg["parent_code"] and city and reg["parent_code"] != city:
                 if prov in {"110000", "120000", "310000", "500000"} and city == prov:
                     pass  # 直辖市口径：区在 region 挂 xx0100，area 统一记省级码
+                elif city == cc and reg["parent_code"] == cc[:2] + "9000":
+                    pass  # 省直辖县级单位可沿用本县代码作为市级代记码
                 else:
                     rec("ERROR", "city_code 与县所属市不符", aid, f"{city} vs {reg['parent_code']} {a['name']}")
         if prov and cc[:2] + "0000" != prov:

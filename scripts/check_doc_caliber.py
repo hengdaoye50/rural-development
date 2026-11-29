@@ -195,8 +195,8 @@ def apply_fix(f: dict) -> int:
                 groups = [g for g in mm.groups() if g is not None]
                 if len(groups) != len(keys):
                     return mm.group(0)
-                spans = [(mm.start(i + 1) - mm.start(0), mm.end(i + 1) - mm.start(0))
-                         for i in range(len(groups))]
+                spans = [(mm.start(i) - mm.start(0), mm.end(i) - mm.start(0))
+                         for i, value in enumerate(mm.groups(), 1) if value is not None]
                 out = mm.group(0)
                 for (a, b), g, k in sorted(zip(spans, groups, keys), key=lambda x: -x[0][0]):
                     want = f.get(k)
