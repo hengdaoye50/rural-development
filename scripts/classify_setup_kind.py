@@ -14,11 +14,13 @@
 整体重建 master，改 master 无意义（与 map 表相反）。
 
     python scripts/classify_setup_kind.py --dry-run
+    python scripts/classify_setup_kind.py --id A120002 --dry-run
     python scripts/classify_setup_kind.py
     # 接着跑 merge_by_province -> build_db -> validate_db
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import os
 import re
@@ -86,11 +88,19 @@ def _write(path: Path, header: list[str], rows: list[dict[str, str]]) -> None:
 
 
 def main(argv: list[str]) -> int:
-    dry = "--dry-run" in argv
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--id", dest="area_ids", action="append", default=[], help="仅处理这个片区，可重复")
+    args = parser.parse_args(argv)
+    selected = set(args.area_ids)
     if not DB.exists():
         print(f"找不到 {DB}（先跑 build_db.py）")
         return 1
     con = sqlite3.connect(DB)
+    ids = [row[0] for row in con.execute("select area_id from area")]
+    missing = selected.difference(ids)
+    if missing:
+        parser.error(f"未知片区编号：{', '.join(sorted(missing))}")
     pol = {r[0]: (r[1], r[2]) for r in con.execute(
         "select policy_id, title, doc_type from policy")}
     links: dict[str, list[tuple[str, str]]] = defaultdict(list)
@@ -102,8 +112,8 @@ def main(argv: list[str]) -> int:
 
     table_roster = roster_policies(con)
     print(f"  原文含名单表格的政策：{len(table_roster)} 份")
-    want = {r[0]: classify(links.get(r[0], []), link_pids.get(r[0], []), table_roster)
-            for r in con.execute("select area_id from area")}
+    want = {aid: classify(links.get(aid, []), link_pids.get(aid, []), table_roster)
+            for aid in ids if not selected or aid in selected}
     stat = Counter(want.values())
 
     changed = 0
@@ -116,21 +126,26 @@ def main(argv: list[str]) -> int:
             header = header + [FIELD]
         n = 0
         for r in rows:
-            v = want.get(r.get("area_id", ""), "unknown")
+            aid = r.get("area_id", "")
+            if selected and aid not in selected:
+                continue
+            v = want.get(aid, "unknown")
             if (r.get(FIELD) or "") != v:
+                if selected:
+                    print(f"  {aid}: {r.get(FIELD) or '空'} -> {v}")
                 r[FIELD] = v
                 n += 1
         if n:
             touched += 1
             changed += n
-            if not dry:
+            if not args.dry_run:
                 _write(path, header, rows)
         print(f"{path.name:20s} {len(rows):4d} 行，改动 {n}")
 
     print()
-    print("派生结果（全库）：" + "，".join(f"{k} {v}" for k, v in stat.most_common()))
-    print(f"改动 {changed} 行 / {touched} 个文件" + ("（dry-run 未写盘）" if dry else ""))
-    if not dry and changed:
+    print(f"派生结果（{'指定编号' if selected else '全库'}）：" + "，".join(f"{k} {v}" for k, v in stat.most_common()))
+    print(f"改动 {changed} 行 / {touched} 个文件" + ("（dry-run 未写盘）" if args.dry_run else ""))
+    if not args.dry_run and changed:
         print("接着跑：merge_by_province.py -> build_db.py -> validate_db.py -> health_report.py")
     if not changed:
         print("无改动——已是最新")

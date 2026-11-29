@@ -4,8 +4,8 @@
 - source: 536
 - region: 3229
 - belt: 230
-- policy: 1747
-- area_policy_map: 2001
+- policy: 1748
+- area_policy_map: 2003
 - event: 731
 - issues: 0
 - warnings: 2713
@@ -25,6 +25,8 @@
 - [source:S530002] A/B/C 级缺 local_path 快照
 - [source:S530004] A/B/C 级缺 local_path 快照
 - [source:S530006] A/B/C 级缺 local_path 快照
+- [policy:P110011] 非预设文种（开放词表，允许）: 核准意见书
+- [policy:P110011] 非预设标签（开放词表，允许）: 公开招标,基础设施
 - [policy:P120001] 非预设标签（开放词表，允许）: 乡村旅游示范片区,一片区一台账,乐享津郊365,验收挂牌
 - [policy:P120002] 非预设标签（开放词表，允许）: 招商引资,重点片区,集体经济组织,职业经理人,一企一台账
 - [policy:P120003] 非预设标签（开放词表，允许）: 乡村旅游重点片区,精品线路,农文旅融合,农林空间提质增效,城市更新
@@ -2680,8 +2682,6 @@
 - [area:A430045] agency_level 为空（跑 migrate_level_fields.py）
 - [area:A430046] admin_level 为空（跑 migrate_level_fields.py）
 - [area:A430046] agency_level 为空（跑 migrate_level_fields.py）
-- [area:A440173] admin_level 为空（跑 migrate_level_fields.py）
-- [area:A440173] agency_level 为空（跑 migrate_level_fields.py）
 - [area:A610014] admin_level 为空（跑 migrate_level_fields.py）
 - [area:A610014] agency_level 为空（跑 migrate_level_fields.py）
 - [area:A610015] admin_level 为空（跑 migrate_level_fields.py）

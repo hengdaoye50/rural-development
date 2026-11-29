@@ -9,8 +9,8 @@
 输入：`data/stage/candidates/pending-decisions-{date}.csv`
 列：
   area_id, abbr, action, new_name, new_status, new_cover, new_scale, policy_id, new_rel, note
-  - action: upgrade（status→运行中）| rename（改 name+name_norm）| rel（改映射 rel）| note（只追加判词）
-  - new_status 留空时按 action 推定：upgrade/rename→运行中，rel/note→不动
+  - action: upgrade（status→运行中）| rename（改 name+name_norm）| rel（改映射 rel）| link（补已入库政策映射）| note（只追加判词）
+  - new_status 留空时按 action 推定：upgrade/rename→运行中，其他动作不改状态
   - new_scale 填整数或 clear（清空村数），留空时不改；可选 clear_founded=1 清空无依据的设立日期和精度
   - note 会以「｜【P4裁定 YYYY-MM-DD】…」追加到 summary（已存在则不重复追加）
 
@@ -35,6 +35,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BY_PROV = ROOT / "data" / "clean" / "by_province"
+POLICY = ROOT / "data" / "clean" / "policy.csv"
 CAND = ROOT / "data" / "stage" / "candidates"
 PUNCT = re.compile(r"[\s\u3000（）()《》〈〉「」【】\[\]、，,。.：:；;“”\"'·—\-－]+")
 MARK = "【P4裁定"
@@ -86,6 +87,9 @@ def main() -> int:
         return cache[key]
 
     dirty: set[str] = set()
+    policy_ids = {p["policy_id"] for p in _read(POLICY)[1]} if any(
+        (d.get("action") or "").strip() == "link" for d in decisions
+    ) else set()
 
     for d in decisions:
         aid = (d.get("area_id") or "").strip()
@@ -101,12 +105,26 @@ def main() -> int:
             continue
         r = hit[0]
 
-        if action == "rel":
+        if action in {"rel", "link"}:
             pid = (d.get("policy_id") or "").strip()
             new_rel = (d.get("new_rel") or "").strip()
             mh, mrows = map_rows(abbr)
             hits = [m for m in mrows if m.get("area_id") == aid and m.get("policy_id") == pid]
-            if not hits:
+            if action == "link":
+                if r.get("record_state") != "active" or pid not in policy_ids or new_rel not in {"primary", "support", "mention"}:
+                    print(f"  !! {aid} {pid} rel={new_rel!r}：要求在册实体、已入库政策和有效关系，中止")
+                    return 1
+                if hits and any(m.get("rel") != new_rel for m in hits):
+                    print(f"  !! {aid} {pid} 已有不同关系，请使用 rel 明确调整，中止")
+                    return 1
+                if not hits:
+                    if not mh:
+                        cache[f"map:{abbr}"] = (["area_id", "policy_id", "entity_type", "rel"], mrows)
+                    mrows.append({"area_id": aid, "policy_id": pid, "entity_type": "area", "rel": new_rel})
+                    dirty.add(f"map:{abbr}")
+                    changed += 1
+                    print(f"  {aid} {pid} 新增 {new_rel} 映射")
+            elif not hits:
                 print(f"  !! {aid} 在 area_policy_map 无 {pid}，跳过 rel 变更")
             else:
                 for m in hits:
@@ -143,7 +161,8 @@ def main() -> int:
         new_status = (d.get("new_status") or "").strip()
         if not new_status and action in ("upgrade", "rename"):
             new_status = "运行中"
-        if new_status and r.get("status") != new_status:
+        status_changed = bool(new_status and r.get("status") != new_status)
+        if status_changed:
             print(f"  {aid} status: {r.get('status')} -> {new_status}")
             r["status"] = new_status
             changed += 1
@@ -195,7 +214,7 @@ def main() -> int:
                 changed += 1
                 print(f"  {aid} summary 追加判词")
 
-        if r.get("status") == "运行中" or action == "rename":
+        if status_changed or r.get("status") == "运行中" or action == "rename":
             r["updated_at"] = f"{today}T00:00:00+08:00"
         dirty.add(abbr)
 
