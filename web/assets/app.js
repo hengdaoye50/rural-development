@@ -25,7 +25,7 @@
   /* ---------- 移动端导航（≤640px 时出现「菜单」按钮） ---------- */
   function mobileNav() {
     var nav = $("nav.main");
-    if (!nav || $(".navtoggle")) return;
+    if (!nav || nav.hasAttribute("data-inline-nav") || $(".navtoggle")) return;
     var btn = document.createElement("button");
     btn.className = "navtoggle";
     btn.type = "button";
@@ -52,6 +52,10 @@
   var palette = PALETTE_LIGHT;
   var NA_CODES = { "710000": 1, "810000": 1, "820000": 1 }; // 台港澳：资料暂缺，不参与着色
   var JD_CODE = "100000_JD";
+
+  function isProvinceInScope(code) {
+    return !NA_CODES[code] && code !== JD_CODE;
+  }
 
   /** 从 CSS 变量读调色板：主题由 CSS 决定，JS 不再自己判断深/浅，避免两者打架 */
   function syncPalette() {
@@ -123,9 +127,13 @@
     var jdS = 1, jdOx = 0, jdOy = 0, jdW = 0, jdH = 0;
 
     var metric = (opts && opts.metric) || "areas";
+    var fixedBreaks = opts && opts.fixedBreaks;
+    var selectable = opts && opts.selectable;
+    var selectedCode = "";
+    var provincePaths = new Map();
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "map");
-    svg.setAttribute("role", "img");
+    svg.setAttribute("role", selectable ? "group" : "img");
     svg.setAttribute("aria-label", "中国分省片区分布图");
     var tip = document.createElement("div");
     tip.className = "maptip";
@@ -165,6 +173,7 @@
     }
     function bucket(v, max) {
       if (!v) return 0;
+      if (fixedBreaks) return fixedBreaks.filter(function (min) { return v >= min; }).length;
       var r = v / max;
       if (r > 0.66) return 5;
       if (r > 0.4) return 4;
@@ -175,33 +184,54 @@
     var maxV = maxOf(metric);
 
     function tipFor(pr) {
-      var na = NA_CODES[pr.code];
-      if (na) return '<b>' + esc(pr.name) + "</b><br>不纳入采集范围 · 资料暂缺";
+      if (!isProvinceInScope(pr.code)) return '<b>' + esc(pr.name) + "</b><br>不纳入采集范围 · 资料暂缺";
       return "<b>" + esc(pr.name) + "</b><br>在册 " + fmt(pr.areas) +
         "<br>主统计 " + fmt(pr.main) +
         "<br>待核 " + fmt(pr.pending) + "（" + (pr.pending_share || 0) + "%）";
     }
 
+    function styleSelection(path, selected) {
+      path.classList.toggle("sel", selected);
+      path.setAttribute("aria-pressed", String(selected));
+    }
+
+    function setSelected(code) {
+      if (provincePaths.has(selectedCode)) styleSelection(provincePaths.get(selectedCode), false);
+      selectedCode = code;
+      if (provincePaths.has(code)) styleSelection(provincePaths.get(code), true);
+    }
+
     function draw() {
+      var focusedCode = selectable && svg.contains(document.activeElement)
+        ? document.activeElement.getAttribute("data-province")
+        : null;
       maxV = maxOf(metric);
+      provincePaths.clear();
+      tip.style.display = "none";
       svg.innerHTML = "";
       feats.forEach(function (f) {
         var pr = f.properties;
         var p = document.createElementNS("http://www.w3.org/2000/svg", "path");
         p.setAttribute("d", pathBuilder(f, bb.minX, bb.maxY, s, ox, oy));
-        var na = NA_CODES[pr.code];
+        var na = !isProvinceInScope(pr.code);
         p.setAttribute("class", "p" + (na ? " na" : ""));
         p.setAttribute("tabindex", na ? "-1" : "0");
         p.setAttribute("aria-label", na ? pr.name + "，不纳入采集" :
           pr.name + "，在册 " + (pr.areas || 0) + "，主统计 " + (pr.main || 0) + "，待核 " + (pr.pending || 0));
         p.setAttribute("fill", na ? "none" : palette[bucket(pr[metric] || 0, maxV)]);
         if (!na) {
+          if (selectable) {
+            p.setAttribute("data-province", pr.code);
+            p.setAttribute("role", "button");
+            styleSelection(p, pr.code === selectedCode);
+            provincePaths.set(pr.code, p);
+          }
           var show = function (e) {
             var rect = el.getBoundingClientRect();
             tip.innerHTML = tipFor(pr);
             tip.style.display = "block";
-            tip.style.left = Math.min(rect.width - 190, (e.clientX || 0) - rect.left + 14) + "px";
-            tip.style.top = Math.max(6, (e.clientY || 0) - rect.top - 10) + "px";
+            tip.style.left = Math.max(6, Math.min(rect.width - tip.offsetWidth - 6, e.clientX - rect.left + 14)) + "px";
+            tip.style.top = Math.max(6, Math.min(rect.height - tip.offsetHeight - 6, e.clientY - rect.top - 10)) + "px";
           };
           p.addEventListener("mousemove", show);
           p.addEventListener("focus", function (e) {
@@ -239,6 +269,7 @@
         g.appendChild(d);
         svg.appendChild(g);
       }
+      if (provincePaths.has(focusedCode)) provincePaths.get(focusedCode).focus({ preventScroll: true });
       if (opts && opts.onRedraw) opts.onRedraw();
     }
 
@@ -246,6 +277,7 @@
     return {
       el: el,
       setMetric: function (m) { metric = m; draw(); },
+      setSelected: setSelected,
       maxOf: maxOf,
       getPalette: function () { return palette; },
       redraw: draw
@@ -281,7 +313,10 @@
   }
 
   /* ---------- 导出 ---------- */
-  window.RDKit = { fmt: fmt, esc: esc, buildMap: buildMap, renderRank: renderRank, renderBars: renderBars };
+  window.RDKit = {
+    fmt: fmt, esc: esc, buildMap: buildMap, isProvinceInScope: isProvinceInScope,
+    renderRank: renderRank, renderBars: renderBars
+  };
 
   document.addEventListener("DOMContentLoaded", function () { markNav(); mobileNav(); });
 })();
