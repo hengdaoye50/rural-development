@@ -85,21 +85,13 @@
       </div>
     </div>
     <div class="home-region-grid">
+      <!-- 选省后，下一次 Tab 直接到该省检索入口。 -->
       <div class="home-province-control">
         <label for="home-province-select">选择省份</label>
         <select id="home-province-select" disabled>
           <option value="">选择省份</option>
         </select>
       </div>
-      <figure class="home-map">
-        <div class="home-map-canvas" id="home-map">
-          <p class="home-map-message" id="home-map-message">地图暂不可用，请使用省份选择或检索片区。</p>
-        </div>
-        <figcaption class="home-legend" id="home-map-legend" hidden>
-          <span id="home-map-legend-title">在册片区</span>
-          <ul id="home-map-bins" aria-label="地图分档"></ul>
-        </figcaption>
-      </figure>
       <div class="home-province-panel">
         <div aria-live="polite" aria-atomic="true">
           <p class="home-note" id="home-province-status">选择省份查看该地片区</p>
@@ -117,6 +109,15 @@
           <a href="map.html">查看完整地图</a>
         </div>
       </div>
+      <figure class="home-map">
+        <div class="home-map-canvas" id="home-map">
+          <p class="home-map-message" id="home-map-message">地图暂不可用，请使用省份选择或检索片区。</p>
+        </div>
+        <figcaption class="home-legend" id="home-map-legend" hidden>
+          <span id="home-map-legend-title">在册片区</span>
+          <ul id="home-map-bins" aria-label="地图分档"></ul>
+        </figcaption>
+      </figure>
     </div>
   </section>
 
