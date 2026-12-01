@@ -15,6 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="stylesheet" href="assets/home.css">
+<link rel="stylesheet" href="assets/atlas.css">
 <script src="assets/data/summary.js" defer></script>
 <script src="assets/data/provinces.js" defer></script>
 <script src="assets/app.js" defer></script>
@@ -26,7 +27,7 @@
 
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="index.html"><span class="mark" aria-hidden="true">片</span><b>全国乡村片区化数据库</b></a>
+    <a class="brand" href="index.html"><span class="mark"><svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" fill="none"><path fill="currentColor" d="M0 0h36v36H0z"/><path stroke="white" stroke-width="1.25" d="M8 23 20 9l8 4-12 14-8-4Z M12 25l12-14 M11 19l8 4 M15 14l8 4 M20 9v-3m8 7h3M8 23H5m11 4v3"/></svg></span><b>全国乡村片区化数据库</b></a>
     <nav class="main" aria-label="主导航" data-inline-nav>
       <a href="index.html" class="on" aria-current="page">概览</a><a href="map.html">地图</a><a href="provinces.html">省份</a>
       <a href="explore.html">检索</a><a href="method.html">方法与质量</a><a href="about.html">关于</a>
@@ -36,19 +37,23 @@
 
 <main class="wrap" id="main" tabindex="-1">
   <div class="home-intro">
-    <p class="home-kicker">中国大陆 · 31 个省级单位</p>
-    <h1>全国乡村片区化数据库</h1>
-    <p class="home-lead">查找各地片区化推进乡村振兴的实践，比较地区分布，下载可引用的数据。</p>
-    <div class="home-intro-tools">
+    <div class="home-lead-block">
+      <p class="home-kicker"><span class="atlas-index">RURAL ATLAS</span><span>中国大陆 · 31 个省级单位</span></p>
+      <h1><span class="home-title-prelude">全国乡村</span><span>片区化数据库</span></h1>
+      <p class="home-lead">查找各地片区化推进乡村振兴的实践，比较地区分布，下载可引用的数据。</p>
       <div class="home-actions">
-        <a class="home-primary" href="explore.html">检索片区 <span aria-hidden="true">→</span></a>
-        <a class="home-link home-secondary" href="#regions">按省份浏览 <span aria-hidden="true">↓</span></a>
-      </div>
-      <div class="home-meta">
-        <span class="home-snapshot">数据快照 <time id="home-snapshot">—</time></span>
-        <a href="method.html">查看统计口径 <span aria-hidden="true">↗</span></a>
+        <a class="home-primary" href="explore.html"><svg class="atlas-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>检索片区</a>
+        <a class="home-link" href="#regions">按省份浏览 <svg class="atlas-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></a>
       </div>
     </div>
+    <figure class="atlas-cover">
+      <img src="assets/field-lines.svg" width="900" height="600" alt="" fetchpriority="high">
+      <figcaption><span class="atlas-index">FIG. 01</span><span>河谷、田块与村落 · 示意图</span></figcaption>
+    </figure>
+  </div>
+  <div class="home-meta">
+    <span class="home-snapshot"><span class="atlas-index">SNAPSHOT</span> 数据快照 <time id="home-snapshot">—</time></span>
+    <a href="method.html">查看统计口径 <svg class="atlas-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
   </div>
 
   <div class="home-overview">
@@ -74,6 +79,7 @@
   <section class="home-regions" id="regions" aria-labelledby="regions-title">
     <div class="home-section-head">
       <div>
+        <span class="atlas-index section-index">01 / GEOGRAPHY</span>
         <h2 id="regions-title">分省分布</h2>
         <p class="home-note">选择省份查看收录情况；零值不代表当地没有片区实践。</p>
       </div>
@@ -84,7 +90,7 @@
     </div>
     <div class="home-regions-grid">
       <div class="home-province-filter" id="home-filter" hidden>
-        <label for="home-province">选择省份</label>
+        <label for="home-province"><svg class="atlas-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>选择省份</label>
         <select id="home-province"><option value="">全国（未选省份）</option></select>
       </div>
       <aside class="home-province-panel" aria-label="省份概况">
@@ -99,7 +105,7 @@
         </div>
         <div class="home-actions home-province-actions">
           <a class="home-link home-secondary" id="home-province-link" href="explore.html" hidden>查看该省片区 <span aria-hidden="true">→</span></a>
-          <a class="home-link" href="map.html">查看完整地图 <span aria-hidden="true">↗</span></a>
+          <a class="home-link" href="map.html">查看完整地图 <svg class="atlas-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
         </div>
       </aside>
       <figure class="home-map-frame">
@@ -116,6 +122,7 @@
 
   <section class="home-research" aria-labelledby="home-years-title">
     <div>
+      <span class="atlas-index section-index">02 / TIMELINE</span>
       <h2 id="home-years-title">主统计样本的成立年份</h2>
       <figure class="home-years" aria-labelledby="home-years-title">
         <figcaption class="home-note" id="home-year-note">按主统计样本的成立年份汇总。</figcaption>
@@ -134,8 +141,8 @@
   </section>
 
   <section class="home-download" aria-labelledby="home-download-title">
-    <div><h2 id="home-download-title">下载与引用</h2><p class="home-note">引用时请注明数据快照日。</p></div>
-    <div class="home-actions"><a class="home-link" href="about.html">下载数据 <span aria-hidden="true">→</span></a><a class="home-link" href="about.html#cite">查看引用格式 <span aria-hidden="true">↗</span></a></div>
+    <div><span class="atlas-index section-index">03 / SOURCES</span><h2 id="home-download-title">下载与引用</h2><p class="home-note">引用时请注明数据快照日。</p></div>
+    <div class="home-actions"><a class="home-link" href="about.html"><svg class="atlas-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载数据</a><a class="home-link" href="about.html#cite">查看引用格式 <span aria-hidden="true">↗</span></a></div>
   </section>
 </main>
 

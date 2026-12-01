@@ -106,7 +106,7 @@ async function main() {
     if (!f.endsWith(".html")) continue;
     let html = await readFile(f, "utf8");
     const before = html;
-    html = html.replace(/(href|src)="(assets\/[^"?]+\.(?:css|js))"/g, (m, a, u) => {
+    html = html.replace(/(href|src)="(\/?assets\/[^"?]+\.(?:css|js|svg))"/g, (m, a, u) => {
       stamped += 1;
       return `${a}="${u}?v=${stamp}"`;
     });
