@@ -14,42 +14,45 @@
 <meta property="og:image" content="https://ruraldevelopment.jinhuazhang.top/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/atlas.css">
 </head>
 <body>
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="index.html"><div class="mark">片</div><b>全国乡村片区化数据库</b></a>
-    <nav class="main">
-      <a href="index.html">概览</a><a href="map.html">地图</a><a href="provinces.html">省份</a>
+    <a class="brand" href="index.html"><span class="mark"><svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" fill="none"><path fill="currentColor" d="M0 0h36v36H0z"/><path stroke="white" stroke-width="1.25" d="M8 23 20 9l8 4-12 14-8-4Z M12 25l12-14 M11 19l8 4 M15 14l8 4 M20 9v-3m8 7h3M8 23H5m11 4v3"/></svg></span><b>全国乡村片区化数据库</b></a>
+    <nav class="main" aria-label="主导航" data-inline-nav>
+      <a href="index.html">概览</a><a href="map.html" class="on" aria-current="page">地图</a><a href="provinces.html">省份</a>
       <a href="explore.html">检索</a><a href="method.html">方法与质量</a><a href="about.html">关于</a>
     </nav>
   </div>
 </header>
 
-<div class="wrap">
-  <div class="filterbar" style="margin-top:22px">
-    <div class="seg" id="seg" style="margin:0">
-      <button data-m="areas" class="on">片区数</button>
-      <button data-m="main">主统计</button>
-      <button data-m="pending_share">待核占比</button>
+<main class="wrap">
+  <div class="map-page-head">
+    <span class="atlas-index section-index">01 / GEOGRAPHY</span>
+    <h1>片区分布地图</h1>
+    <p>按省级单位比较在册片区、主统计和待核占比。</p>
+  </div>
+  <div class="filterbar map-filterbar">
+    <div class="seg" id="seg" role="group" aria-label="地图着色指标">
+      <button type="button" data-m="areas" class="on" aria-pressed="true">在册片区</button>
+      <button type="button" data-m="main" aria-pressed="false">主统计</button>
+      <button type="button" data-m="pending_share" aria-pressed="false">待核占比</button>
     </div>
-    <span class="sub" style="font-size:12px;color:var(--ink-3);margin-left:6px" id="map-sub">片区数</span>
-    <span style="margin-left:auto;font-size:12px;color:var(--ink-3)">灰色＝暂无记录</span>
   </div>
-
-  <div class="mapfull" id="mapfull" style="margin-top:14px">
-    <div id="map"></div>
-    <div class="maplegend" id="legend" style="left:18px"></div>
+  <div class="mapfull" id="mapfull">
+    <div id="map"><p class="map-unavailable" id="map-unavailable">地图暂不可用，可前往<a href="provinces.html">省份页</a>查阅。</p></div>
   </div>
-</div>
+  <div class="maplegend map-legend-band" id="legend" hidden></div>
+</main>
 
-<div class="drawer" id="drawer">
-  <button class="close" id="close">×</button>
+<aside class="drawer" id="drawer" aria-labelledby="d-name" inert>
+  <button class="close" id="close" aria-label="关闭省份详情">×</button>
   <div class="lbl">省份</div>
   <h2 id="d-name">—</h2>
   <div id="d-body"></div>
   <div style="margin-top:18px"><a class="btn" id="d-go" href="explore.html" style="text-decoration:none;display:inline-block">查看该省片区 →</a></div>
-</div>
+</aside>
 
 <footer>
   <div class="wrap">
@@ -71,12 +74,18 @@
   var RD = window.RD || {}, kit = window.RDKit, fmt = kit.fmt;
   document.getElementById("f-snapshot").textContent = RD.snapshot || "—";
   var metric = "areas";
-  var LABEL = {areas:"片区数", main:"主统计", pending_share:"待核占比"};
+  var LABEL = {areas:"在册片区", main:"主统计", pending_share:"待核占比"};
+  var COUNTS = [1, 10, 30, 80, 150];
+  var SHARE = [0, 20, 40, 60, 80]; // 精确零值单独着色
+  var COUNT_LABELS = ["0", "1–9", "10–29", "30–79", "80–149", "150+"];
+  var SHARE_LABELS = ["0%", ">0–<20%", "20–<40%", "40–<60%", "60–<80%", "80–100%"];
+  var legend = document.getElementById("legend");
   var drawer = document.getElementById("drawer");
-  var cur = null;
+  var returnFocus = null;
 
   function fill(p) {
-    cur = p;
+    var active = document.activeElement;
+    returnFocus = active && active.matches("#map [data-code]") ? active : null;
     document.getElementById("d-name").textContent = p.name + "（" + p.code + "）";
     var rows = [
       ["片区数（在册）", fmt(p.areas)],
@@ -91,34 +100,56 @@
       return '<div class="kv"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>";
     }).join("");
     document.getElementById("d-go").href = "explore.html?prov=" + p.code;
+    drawer.removeAttribute("inert");
     drawer.classList.add("open");
+    if (map) map.setSelected(p.code);
+    if (returnFocus) document.getElementById("close").focus({ preventScroll: true });
   }
 
-  var map = kit.buildMap(document.getElementById("map"), { metric: metric, onSelect: fill,
-    onRedraw: function(){ paintLegend(); } });
-  var legend = document.getElementById("legend");
-  function paintLegend(){
-    if (!map) return;
-    legend.innerHTML = '<span class="sw" style="background:var(--map-0)"></span><span>无记录</span>' +
-      '<span style="margin:0 4px 0 12px">' + LABEL[metric] + "</span>" +
-      map.getPalette().slice(1).map(function(c){ return '<span class="sw" style="background:' + c + '"></span>'; }).join("") +
-      '<span>0 → ' + (map.maxOf(metric)||0) + (metric==="pending_share"?"%":"") + "</span>";
-    document.getElementById("map-sub").textContent = "按" + LABEL[metric] + "着色";
-  }
-  function paint(){
-    map.setMetric(metric);
-    paintLegend();
-  }
-  document.getElementById("seg").addEventListener("click", function(e){
-    var b = e.target.closest("button"); if(!b) return;
-    metric = b.getAttribute("data-m");
-    Array.prototype.forEach.call(this.querySelectorAll("button"), function(x){ x.classList.toggle("on", x===b); });
-    paint();
+  var map = kit.buildMap(document.getElementById("map"), {
+    metric: metric, selectable: true, onSelect: fill, onRedraw: paintLegend,
+    thresholds: function (layer) { return layer === "pending_share" ? SHARE : COUNTS; }
   });
-  document.getElementById("close").onclick = function(){ drawer.classList.remove("open"); };
-  document.addEventListener("keydown", function(e){ if(e.key === "Escape") drawer.classList.remove("open"); });
+  if (!map) {
+    document.querySelectorAll("#seg button").forEach(function (b) { b.disabled = true; });
+    return;
+  }
+  document.getElementById("map-unavailable").hidden = true;
+  legend.hidden = false;
 
-  paint();
+  function paintLegend() {
+    if (!map) return;
+    var share = metric === "pending_share";
+    var labels = share ? SHARE_LABELS : COUNT_LABELS;
+    legend.innerHTML = '<b>' + LABEL[metric] + (share ? '' : '（条）') + '</b>' +
+      map.getPalette().map(function (color, i) {
+        return '<span class="legend-item"><i class="sw" aria-hidden="true" style="background:' + color + '"></i>' + kit.esc(labels[i]) + '</span>';
+      }).join("") +
+      (share ? '<span class="legend-item"><i class="sw no-base" aria-hidden="true"></i>无分母</span>' : '') +
+      '<span class="legend-item"><i class="sw na" aria-hidden="true"></i>统计范围外</span>';
+  }
+  document.getElementById("seg").addEventListener("click", function (event) {
+    var button = event.target.closest("button[data-m]");
+    if (!button || metric === button.dataset.m) return;
+    metric = button.dataset.m;
+    this.querySelectorAll("button").forEach(function (b) {
+      b.classList.toggle("on", b === button);
+      b.setAttribute("aria-pressed", String(b === button));
+    });
+    map.setMetric(metric);
+  });
+  function closeDrawer() {
+    if (!drawer.classList.contains("open")) return;
+    var focusWasInside = drawer.contains(document.activeElement);
+    drawer.classList.remove("open");
+    drawer.setAttribute("inert", "");
+    map.setSelected("");
+    if (returnFocus && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
+    else if (focusWasInside) document.querySelector("#seg .on").focus();
+  }
+  document.getElementById("close").onclick = closeDrawer;
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
+  paintLegend();
   var q = new URLSearchParams(location.search).get("prov");
   if (q) {
     var p = (RD.provinces||[]).filter(function(x){ return x.code === q; })[0];

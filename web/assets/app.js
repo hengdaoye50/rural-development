@@ -124,7 +124,7 @@
     var jdBB = jd ? bboxOf([jd]) : null;
     var jdS = 1, jdOx = 0, jdOy = 0, jdW = 0, jdH = 0;
 
-    var palette = readPalette(el);
+    var palette;
     var metric = (opts && opts.metric) || "areas";
     var thresholds = opts && opts.thresholds;
     var selectable = !!(opts && opts.selectable);
@@ -176,7 +176,8 @@
     }
     function bucket(v, max) {
       if (!v) return 0;
-      if (thresholds) return thresholds.filter(function (min) { return v >= min; }).length;
+      var breaks = typeof thresholds === "function" ? thresholds(metric) : thresholds;
+      if (breaks) return breaks.filter(function (min) { return v >= min; }).length;
       var r = v / max;
       if (r > 0.66) return 5;
       if (r > 0.4) return 4;
@@ -192,14 +193,20 @@
         '<dl>' + rows.map(function (row) {
           return '<div class="maptip-row' + (metric === row[0] || (metric === 'pending_share' && row[0] === 'pending') ? ' current' : '') + '"><dt>' + row[1] +
             '</dt><dd>' + fmt(pr[row[0]]) + (row[0] === "pending" ?
-              '<small>' + esc(String(pr.pending_share || 0)) + '%</small>' : '') + '</dd></div>';
+              '<small>' + (pr.areas ? esc(String(pr.pending_share || 0)) + '%' : '无分母') + '</small>' : '') + '</dd></div>';
         }).join("") + '</dl>';
     }
 
     function paint() {
+      if (el.dataset.mapLayer !== metric || !palette) {
+        el.dataset.mapLayer = metric;
+        palette = readPalette(el);
+      }
       maxV = maxOf(metric);
       paths.forEach(function (entry) {
-        entry.path.setAttribute("fill", palette[bucket(entry.pr[metric] || 0, maxV)]);
+        var noBase = metric === "pending_share" && !entry.pr.areas;
+        entry.path.classList.toggle("no-base", noBase);
+        entry.path.setAttribute("fill", noBase ? "var(--map-no-base)" : palette[bucket(entry.pr[metric] || 0, maxV)]);
       });
       if (opts && opts.onRedraw) opts.onRedraw();
     }
