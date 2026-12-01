@@ -20,147 +20,143 @@
 <script src="assets/app.js" defer></script>
 <script src="assets/home.js" defer></script>
 </head>
-<body class="rd-home">
+<body class="home">
 
 <a class="home-skip" href="#main">跳至正文</a>
+
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="index.html">
-      <span class="mark" aria-hidden="true">片</span>
-      <b>全国乡村片区化数据库</b>
-    </a>
+    <a class="brand" href="index.html"><span class="mark" aria-hidden="true">片</span><b>全国乡村片区化数据库</b></a>
     <nav class="main" aria-label="主导航" data-inline-nav>
-      <a class="on" href="index.html" aria-current="page">概览</a>
-      <a href="map.html">地图</a>
-      <a href="provinces.html">省份</a>
-      <a href="explore.html">检索</a>
-      <a href="method.html">方法与质量</a>
-      <a href="about.html">关于</a>
+      <a href="index.html" class="on" aria-current="page">概览</a><a href="map.html">地图</a><a href="provinces.html">省份</a>
+      <a href="explore.html">检索</a><a href="method.html">方法与质量</a><a href="about.html">关于</a>
     </nav>
   </div>
 </header>
 
-<main class="wrap" id="main">
+<main class="wrap" id="main" tabindex="-1">
   <div class="home-intro">
+    <p class="home-kicker">中国大陆 · 31 个省级单位</p>
     <h1>全国乡村片区化数据库</h1>
-    <p>查找各地片区化推进乡村振兴的实践，比较地区分布，下载可引用的数据。</p>
-    <div class="home-actions">
-      <a class="home-primary" href="explore.html">检索片区</a>
-      <a href="#regions">按省份浏览</a>
+    <p class="home-lead">查找各地片区化推进乡村振兴的实践，比较地区分布，下载可引用的数据。</p>
+    <div class="home-intro-tools">
+      <div class="home-actions">
+        <a class="home-primary" href="explore.html">检索片区 <span aria-hidden="true">→</span></a>
+        <a class="home-link home-secondary" href="#regions">按省份浏览 <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="home-meta">
+        <span class="home-snapshot">数据快照 <time id="home-snapshot">—</time></span>
+        <a href="method.html">查看统计口径 <span aria-hidden="true">↗</span></a>
+      </div>
     </div>
   </div>
 
-  <div class="home-statistics">
-    <div class="home-statistics-meta">
-      <p>数据快照 <time data-snapshot>—</time></p>
-      <a href="method.html">查看统计口径</a>
-    </div>
-    <dl class="home-metrics" aria-label="全国统计">
+  <div class="home-overview">
+    <dl class="home-metrics" aria-label="全国指标">
       <div>
         <dt>命名单元</dt>
-        <dd class="home-metric-value" data-total="macro">—</dd>
+        <dd id="home-macro">—</dd>
         <dd class="home-note">在册片区与带、廊等命名单元去重</dd>
       </div>
       <div>
         <dt>主统计片区</dt>
-        <dd class="home-metric-value" data-total="main">—</dd>
-        <dd class="home-note">成立时间或延续判据符合口径，且有政策依据</dd>
+        <dd id="home-main">—</dd>
+        <dd class="home-note">成立或延续符合时间口径，且有政策依据</dd>
       </div>
       <div>
         <dt>在册片区覆盖县级单位</dt>
-        <dd class="home-metric-value">
-          <span data-total="county_all_strict">—</span><span class="home-metric-denominator"> / <span data-total="county_n">—</span></span>
-        </dd>
-        <dd class="home-note">含待核片区，按县级区划去重</dd>
+        <dd><span id="home-county">—</span><span class="home-denom" id="home-denom"></span></dd>
+        <dd class="home-note" id="home-coverage-note">含待核片区，按县级区划去重</dd>
       </div>
     </dl>
   </div>
 
   <section class="home-regions" id="regions" aria-labelledby="regions-title">
-    <div class="home-region-heading">
-      <h2 id="regions-title">分省分布</h2>
-      <div class="home-map-metrics" role="group" aria-label="地图指标">
-        <button type="button" data-metric="areas" aria-pressed="true" disabled>在册片区</button>
-        <button type="button" data-metric="main" aria-pressed="false" disabled>主统计片区</button>
+    <div class="home-section-head">
+      <div>
+        <h2 id="regions-title">分省分布</h2>
+        <p class="home-note">选择省份查看收录情况；零值不代表当地没有片区实践。</p>
+      </div>
+      <div class="home-toggle" id="home-metrics-toggle" role="group" aria-label="地图着色指标" hidden>
+        <button type="button" data-metric="areas" aria-pressed="true">在册片区</button>
+        <button type="button" data-metric="main" aria-pressed="false">主统计片区</button>
       </div>
     </div>
-    <div class="home-region-grid">
-      <!-- 选省后，下一次 Tab 直接到该省检索入口。 -->
-      <div class="home-province-control">
-        <label for="home-province-select">选择省份</label>
-        <select id="home-province-select" disabled>
-          <option value="">选择省份</option>
-        </select>
+    <div class="home-regions-grid">
+      <div class="home-province-filter" id="home-filter" hidden>
+        <label for="home-province">选择省份</label>
+        <select id="home-province"><option value="">全国（未选省份）</option></select>
       </div>
-      <div class="home-province-panel">
-        <div aria-live="polite" aria-atomic="true">
-          <p class="home-note" id="home-province-status">选择省份查看该地片区</p>
-          <div id="home-province-readout" hidden>
-            <h3 id="home-province-name"></h3>
-            <dl class="home-province-metrics">
-              <div><dt>在册</dt><dd data-province-total="areas">—</dd></div>
-              <div><dt>主统计</dt><dd data-province-total="main">—</dd></div>
-              <div><dt>待核</dt><dd data-province-total="pending">—</dd></div>
-            </dl>
-          </div>
+      <aside class="home-province-panel" aria-label="省份概况">
+        <div id="home-province-summary" aria-live="polite" aria-atomic="true">
+          <h3 id="home-province-name">省份概况</h3>
+          <p class="home-note" id="home-province-note">选择省份以查看该地收录的片区。</p>
+          <dl class="home-province-metrics" id="home-province-metrics" hidden>
+            <div><dt>在册</dt><dd id="home-prov-areas">—</dd></div>
+            <div><dt>主统计</dt><dd id="home-prov-main">—</dd></div>
+            <div><dt>待核</dt><dd id="home-prov-pending">—</dd></div>
+          </dl>
         </div>
-        <div class="home-actions">
-          <a id="home-province-link" href="explore.html" hidden>查看该省片区</a>
-          <a href="map.html">查看完整地图</a>
+        <div class="home-actions home-province-actions">
+          <a class="home-link home-secondary" id="home-province-link" href="explore.html" hidden>查看该省片区 <span aria-hidden="true">→</span></a>
+          <a class="home-link" href="map.html">查看完整地图 <span aria-hidden="true">↗</span></a>
         </div>
-      </div>
-      <figure class="home-map">
-        <div class="home-map-canvas" id="home-map">
-          <p class="home-map-message" id="home-map-message">地图暂不可用，请使用省份选择或检索片区。</p>
+      </aside>
+      <figure class="home-map-frame">
+        <div class="home-map" id="home-map">
+          <p class="home-map-message" id="home-map-message">地图暂不可用，可前往<a href="provinces.html">省份页</a>查看分省数据。</p>
         </div>
-        <figcaption class="home-legend" id="home-map-legend" hidden>
-          <span id="home-map-legend-title">在册片区</span>
-          <ul id="home-map-bins" aria-label="地图分档"></ul>
+        <figcaption class="home-legend" id="home-legend" hidden>
+          <span id="home-legend-title"></span>
+          <ul id="home-legend-bins" aria-label="地图色阶"></ul>
         </figcaption>
       </figure>
     </div>
   </section>
 
-  <section class="home-research" aria-labelledby="years-title">
+  <section class="home-research" aria-labelledby="home-years-title">
     <div>
-      <h2 id="years-title">主统计样本的成立年份</h2>
-      <figure class="home-year-figure">
-        <p class="home-note" id="home-years-empty">年份数据暂不可用。</p>
-        <ol class="home-years" id="home-years" aria-label="各年份成立的主统计样本数" hidden></ol>
-        <figcaption class="home-note">按主统计样本的成立年份汇总，截至 <time data-snapshot>—</time>。</figcaption>
+      <h2 id="home-years-title">主统计样本的成立年份</h2>
+      <figure class="home-years" aria-labelledby="home-years-title">
+        <figcaption class="home-note" id="home-year-note">按主统计样本的成立年份汇总。</figcaption>
+        <ol class="home-year-list" id="home-years"></ol>
       </figure>
     </div>
-    <div class="home-method">
-      <h3>统计口径</h3>
+    <aside class="home-caliber" aria-labelledby="home-caliber-title">
+      <h3 id="home-caliber-title">统计口径</h3>
       <dl>
-        <div>
-          <dt>宽统计 <strong data-total="wide">—</strong></dt>
-          <dd>含主统计样本和成立时间不详、有点名级政策依据的片区。</dd>
-        </div>
-        <div>
-          <dt>待核 <strong data-total="pending">—</strong></dt>
-          <dd>证据仍待核验，计入命名单元。</dd>
-        </div>
+        <div><dt>宽统计</dt><dd id="home-wide">—</dd></div>
+        <div><dt>待核</dt><dd id="home-pending">—</dd></div>
       </dl>
-      <div class="home-actions">
-        <a href="method.html">查看方法</a>
-        <a href="method.html#quality-list">查看质量审计</a>
-      </div>
-    </div>
+      <p class="home-note">宽统计包含符合证据要求但成立时间不详的片区。待核片区不计入主统计。</p>
+      <a class="home-link" href="method.html">方法与质量 <span aria-hidden="true">↗</span></a>
+    </aside>
+  </section>
+
+  <section class="home-download" aria-labelledby="home-download-title">
+    <div><h2 id="home-download-title">下载与引用</h2><p class="home-note">引用时请注明数据快照日。</p></div>
+    <div class="home-actions"><a class="home-link" href="about.html">下载数据 <span aria-hidden="true">→</span></a><a class="home-link" href="about.html#cite">查看引用格式 <span aria-hidden="true">↗</span></a></div>
   </section>
 </main>
 
-<footer class="home-download">
-  <div class="wrap home-download-inner">
-    <div>
-      <h2>下载与引用</h2>
-      <p class="home-note">引用时注明数据快照日。</p>
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <h4>全国乡村片区化数据库</h4>
+        <p>记录中国大陆 31 个省级单位、县/区以下、以片区为单元推进乡村振兴的实践。港澳台不纳入统计。</p>
+      </div>
+      <div><h4>数据</h4><ul>
+        <li><a href="about.html">下载 CSV / GeoJSON</a></li>
+        <li><a href="method.html">口径与方法</a></li>
+        <li><a href="method.html#audit">质量审计</a></li></ul></div>
+      <div><h4>引用</h4><ul>
+        <li>数据快照 <span id="f-snapshot">—</span></li>
+        <li><a href="about.html#cite">引用格式（BibTeX）</a></li></ul></div>
     </div>
-    <div class="home-actions">
-      <a href="about.html">下载数据</a>
-      <a href="about.html#cite">查看引用格式</a>
-    </div>
+    <div class="copy"><span>© 2026</span><span>全国乡村片区化数据库</span></div>
   </div>
 </footer>
+
 </body>
 </html>
