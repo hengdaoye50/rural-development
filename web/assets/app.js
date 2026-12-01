@@ -49,7 +49,6 @@
   /* ---------- 地图 ---------- */
   var PALETTE_DARK = ["#4E2140", "#6B2A56", "#8E376E", "#B24A88", "#D06DA6", "#E99CC6"];
   var PALETTE_LIGHT = ["#EDE2EA", "#DCC0D6", "#C99CC2", "#B172AC", "#94468F", "#7E0C6E"];
-  var palette = PALETTE_LIGHT;
   var NA_CODES = { "710000": 1, "810000": 1, "820000": 1 }; // 台港澳：资料暂缺，不参与着色
   var JD_CODE = "100000_JD";
 
@@ -58,24 +57,23 @@
   }
 
   /** 从 CSS 变量读调色板：主题由 CSS 决定，JS 不再自己判断深/浅，避免两者打架 */
-  function syncPalette() {
+  function readPalette(el) {
     try {
-      var cs = window.getComputedStyle(document.documentElement);
+      var cs = window.getComputedStyle(el);
       var out = [];
       for (var i = 0; i < 6; i++) {
         var v = cs.getPropertyValue("--map-" + i).trim();
         out.push(v || (prefersDark() ? PALETTE_DARK[i] : PALETTE_LIGHT[i]));
       }
-      palette = out;
+      return out;
     } catch (e) {
-      palette = prefersDark() ? PALETTE_DARK : PALETTE_LIGHT;
+      return prefersDark() ? PALETTE_DARK : PALETTE_LIGHT;
     }
   }
   function prefersDark() {
     try { return window.matchMedia("(prefers-color-scheme: dark)").matches; }
     catch (e) { return false; }
   }
-  syncPalette();
 
   function merc(lon, lat) {
     return [lon * Math.PI / 180, Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))];
@@ -126,34 +124,39 @@
     var jdBB = jd ? bboxOf([jd]) : null;
     var jdS = 1, jdOx = 0, jdOy = 0, jdW = 0, jdH = 0;
 
+    var palette = readPalette(el);
     var metric = (opts && opts.metric) || "areas";
-    var fixedBreaks = opts && opts.fixedBreaks;
-    var selectable = opts && opts.selectable;
-    var selectedCode = "";
-    var provincePaths = new Map();
+    var thresholds = opts && opts.thresholds;
+    var selectable = !!(opts && opts.selectable);
+    var selected = "", tabCode = "", paths = [], outlines = [], focusOutlines = [];
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "map");
     svg.setAttribute("role", selectable ? "group" : "img");
-    svg.setAttribute("aria-label", "中国分省片区分布图");
+    svg.setAttribute("aria-label", selectable ?
+      "中国分省片区分布图，使用方向键浏览，按回车或空格选择" : "中国分省片区分布图");
     var tip = document.createElement("div");
     tip.className = "maptip";
+    tip.setAttribute("aria-hidden", "true"); // 省份按钮已有相同的无障碍标签
     el.appendChild(svg);
     el.appendChild(tip);
     layout();
-    window.addEventListener("resize", function () {
-      clearTimeout(el.__rdT);
-      el.__rdT = setTimeout(function () { layout(); draw(); }, 120);
-    });
+    if (selectable && typeof ResizeObserver === "function") {
+      new ResizeObserver(function () { layout(); draw(); }).observe(el);
+    } else {
+      window.addEventListener("resize", function () {
+        clearTimeout(el.__rdT);
+        el.__rdT = setTimeout(function () { layout(); draw(); }, 120);
+      });
+    }
     try {
       window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
-        syncPalette();
-        draw();
-        if (opts && opts.onRedraw) opts.onRedraw();
+        palette = readPalette(el);
+        paint();
       });
     } catch (e) { /* 旧浏览器忽略 */ }
 
     function layout() {
-      W = Math.max(320, Math.round(el.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0)));
+      W = Math.max(selectable ? 1 : 320, Math.round(el.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0)));
       H = Math.max(280, Math.round(el.clientHeight - parseFloat(cs.paddingTop || 0) - parseFloat(cs.paddingBottom || 0)));
       s = Math.min((W - pad * 2) / (bb.maxX - bb.minX), (H - pad * 2) / (bb.maxY - bb.minY));
       ox = pad + ((W - pad * 2) - (bb.maxX - bb.minX) * s) / 2;
@@ -173,7 +176,7 @@
     }
     function bucket(v, max) {
       if (!v) return 0;
-      if (fixedBreaks) return fixedBreaks.filter(function (min) { return v >= min; }).length;
+      if (thresholds) return thresholds.filter(function (min) { return v >= min; }).length;
       var r = v / max;
       if (r > 0.66) return 5;
       if (r > 0.4) return 4;
@@ -184,69 +187,118 @@
     var maxV = maxOf(metric);
 
     function tipFor(pr) {
-      if (!isProvinceInScope(pr.code)) return '<b>' + esc(pr.name) + "</b><br>不纳入采集范围 · 资料暂缺";
-      return "<b>" + esc(pr.name) + "</b><br>在册 " + fmt(pr.areas) +
-        "<br>主统计 " + fmt(pr.main) +
-        "<br>待核 " + fmt(pr.pending) + "（" + (pr.pending_share || 0) + "%）";
+      var rows = [["areas", "在册片区"], ["main", "主统计"], ["pending", "待核"]];
+      return '<div class="maptip-head"><b>' + esc(pr.name) + '</b><span>' + esc(pr.code) + '</span></div>' +
+        '<dl>' + rows.map(function (row) {
+          return '<div class="maptip-row' + (metric === row[0] || (metric === 'pending_share' && row[0] === 'pending') ? ' current' : '') + '"><dt>' + row[1] +
+            '</dt><dd>' + fmt(pr[row[0]]) + (row[0] === "pending" ?
+              '<small>' + esc(String(pr.pending_share || 0)) + '%</small>' : '') + '</dd></div>';
+        }).join("") + '</dl>';
     }
 
-    function styleSelection(path, selected) {
-      path.classList.toggle("sel", selected);
-      path.setAttribute("aria-pressed", String(selected));
+    function paint() {
+      maxV = maxOf(metric);
+      paths.forEach(function (entry) {
+        entry.path.setAttribute("fill", palette[bucket(entry.pr[metric] || 0, maxV)]);
+      });
+      if (opts && opts.onRedraw) opts.onRedraw();
+    }
+
+    function setTabStop(code) {
+      tabCode = code;
+      paths.forEach(function (entry) {
+        entry.path.setAttribute("tabindex", entry.pr.code === code ? "0" : "-1");
+      });
+    }
+
+    function paintSelection() {
+      outlines.forEach(function (outline) { outline.removeAttribute("d"); });
+      paths.forEach(function (entry) {
+        var on = entry.pr.code === selected;
+        entry.path.setAttribute("aria-pressed", String(on));
+        if (on) outlines.forEach(function (outline) {
+          outline.setAttribute("d", entry.path.getAttribute("d"));
+        });
+      });
     }
 
     function setSelected(code) {
-      if (provincePaths.has(selectedCode)) styleSelection(provincePaths.get(selectedCode), false);
-      selectedCode = code;
-      if (provincePaths.has(code)) styleSelection(provincePaths.get(code), true);
+      selected = code;
+      if (!selectable) return;
+      paintSelection();
+      if (paths.length) setTabStop(code || paths[0].pr.code);
     }
 
     function draw() {
-      var focusedCode = selectable && svg.contains(document.activeElement)
-        ? document.activeElement.getAttribute("data-province")
-        : null;
-      maxV = maxOf(metric);
-      provincePaths.clear();
+      var focused = selectable && svg.contains(document.activeElement) ? document.activeElement.getAttribute("data-code") : null;
       tip.style.display = "none";
       svg.innerHTML = "";
+      paths = [];
       feats.forEach(function (f) {
         var pr = f.properties;
         var p = document.createElementNS("http://www.w3.org/2000/svg", "path");
         p.setAttribute("d", pathBuilder(f, bb.minX, bb.maxY, s, ox, oy));
         var na = !isProvinceInScope(pr.code);
         p.setAttribute("class", "p" + (na ? " na" : ""));
-        p.setAttribute("tabindex", na ? "-1" : "0");
+        p.setAttribute("tabindex", na || selectable ? "-1" : "0");
         p.setAttribute("aria-label", na ? pr.name + "，不纳入采集" :
           pr.name + "，在册 " + (pr.areas || 0) + "，主统计 " + (pr.main || 0) + "，待核 " + (pr.pending || 0));
-        p.setAttribute("fill", na ? "none" : palette[bucket(pr[metric] || 0, maxV)]);
+        if (na) p.setAttribute("fill", "none");
         if (!na) {
+          paths.push({ path: p, pr: pr });
           if (selectable) {
-            p.setAttribute("data-province", pr.code);
             p.setAttribute("role", "button");
-            styleSelection(p, pr.code === selectedCode);
-            provincePaths.set(pr.code, p);
+            p.setAttribute("data-code", pr.code);
           }
           var show = function (e) {
             var rect = el.getBoundingClientRect();
-            tip.innerHTML = tipFor(pr);
+            var key = pr.code + ":" + metric;
+            if (tip.dataset.key !== key) {
+              tip.innerHTML = tipFor(pr);
+              tip.dataset.key = key;
+            }
             tip.style.display = "block";
-            tip.style.left = Math.max(6, Math.min(rect.width - tip.offsetWidth - 6, e.clientX - rect.left + 14)) + "px";
-            tip.style.top = Math.max(6, Math.min(rect.height - tip.offsetHeight - 6, e.clientY - rect.top - 10)) + "px";
+            var x = e.clientX - rect.left, y = e.clientY - rect.top;
+            var w = tip.offsetWidth, h = tip.offsetHeight;
+            var left = x + 14 + w <= rect.width - 8 ? x + 14 : x - w - 14;
+            var top = y + 12 + h <= rect.height - 8 ? y + 12 : y - h - 12;
+            tip.style.left = Math.max(8, Math.min(left, rect.width - w - 8)) + "px";
+            tip.style.top = Math.max(8, Math.min(top, rect.height - h - 8)) + "px";
           };
           p.addEventListener("mousemove", show);
-          p.addEventListener("focus", function (e) {
+          p.addEventListener("focus", function () {
+            if (selectable) {
+              setTabStop(pr.code);
+              focusOutlines.forEach(function (outline) { outline.setAttribute("d", p.getAttribute("d")); });
+            }
             var r2 = p.getBoundingClientRect();
             show({ clientX: r2.left + r2.width / 2, clientY: r2.top + r2.height / 2 });
           });
           p.addEventListener("blur", function () { tip.style.display = "none"; });
           p.addEventListener("keydown", function (e) {
+            if (e.key === "Escape" && tip.style.display === "block") {
+              e.stopPropagation();
+              tip.style.display = "none";
+              return;
+            }
+            if (selectable && /^Arrow(Left|Up|Right|Down)$/.test(e.key)) {
+              e.preventDefault();
+              var i = paths.findIndex(function (entry) { return entry.path === p; });
+              var step = e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1;
+              paths[(i + step + paths.length) % paths.length].path.focus({ preventScroll: true });
+              return;
+            }
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
               if (opts && opts.onSelect) opts.onSelect(pr);
               else location.href = "map.html?prov=" + pr.code;
             }
           });
-          p.addEventListener("click", function () {
+          p.addEventListener("click", function (e) {
+            // 触屏用省份摘要显示同一组数据，不让模拟悬停的气泡盖住地图。
+            if (e.pointerType === "touch" || (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents)) {
+              tip.style.display = "none";
+            }
             if (opts && opts.onSelect) opts.onSelect(pr);
             else location.href = "map.html?prov=" + pr.code;
           });
@@ -254,6 +306,19 @@
         p.addEventListener("mouseleave", function () { tip.style.display = "none"; });
         svg.appendChild(p);
       });
+      if (selectable) {
+        function addOutline(name) {
+          var outline = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          outline.setAttribute("class", name);
+          outline.setAttribute("aria-hidden", "true");
+          svg.appendChild(outline);
+          return outline;
+        }
+        outlines = ["map-selection map-selection-halo", "map-selection"].map(addOutline);
+        focusOutlines = ["map-focus map-focus-halo", "map-focus"].map(addOutline);
+        paintSelection();
+        if (paths.length) setTabStop(tabCode || paths[0].pr.code);
+      }
       // 九段线：独立附图，不可交互
       if (jd) {
         var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
@@ -269,14 +334,17 @@
         g.appendChild(d);
         svg.appendChild(g);
       }
-      if (provincePaths.has(focusedCode)) provincePaths.get(focusedCode).focus({ preventScroll: true });
-      if (opts && opts.onRedraw) opts.onRedraw();
+      paint();
+      if (focused) {
+        var entry = paths.find(function (entry) { return entry.pr.code === focused; });
+        if (entry) entry.path.focus({ preventScroll: true });
+      }
     }
 
     draw();
     return {
       el: el,
-      setMetric: function (m) { metric = m; draw(); },
+      setMetric: function (m) { metric = m; tip.style.display = "none"; paint(); },
       setSelected: setSelected,
       maxOf: maxOf,
       getPalette: function () { return palette; },
@@ -313,10 +381,7 @@
   }
 
   /* ---------- 导出 ---------- */
-  window.RDKit = {
-    fmt: fmt, esc: esc, buildMap: buildMap, isProvinceInScope: isProvinceInScope,
-    renderRank: renderRank, renderBars: renderBars
-  };
+  window.RDKit = { fmt: fmt, esc: esc, buildMap: buildMap, isProvinceInScope: isProvinceInScope, renderRank: renderRank, renderBars: renderBars };
 
   document.addEventListener("DOMContentLoaded", function () { markNav(); mobileNav(); });
 })();
