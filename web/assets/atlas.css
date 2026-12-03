@@ -213,6 +213,7 @@ footer a, .copy { color: var(--ink-2); }
   .home .home-regions { padding-top: 37px; }
 }
 @media (max-width: 400px) {
+  nav.main[data-inline-nav] a { padding-inline: 5px; }
   .home .home-meta { column-gap: 8px; }
   .home-snapshot { gap: 4px; font-size: 12px; }
   .home-snapshot .atlas-index { display: none; }
