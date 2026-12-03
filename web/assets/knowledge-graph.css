@@ -1,0 +1,11 @@
+.graph-page { padding-bottom: 24px; }
+.graph-intro { padding-bottom: 18px; gap: 12px; }
+.graph-intro p { margin: 8px 0 0; color: var(--ink-2); }
+.graph-source { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; flex: none; text-decoration: none; }
+.graph-frame {
+  display: block; width: 100%; height: clamp(620px, 80dvh, 900px);
+  border: 1px solid var(--line); border-radius: 6px; background: var(--th);
+}
+@media (max-width: 640px) {
+  .graph-page { padding-inline: 16px; }
+}
